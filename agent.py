@@ -5,7 +5,9 @@ Provides both ``agent_app`` for Gemini/TinyFish repository research and
 This is a copy candidate; it does not modify either source module.
 """
 
+import math
 import os
+import uuid
 from pathlib import Path
 from typing import Literal, Sequence, TypedDict
 
@@ -158,6 +160,23 @@ def format_docs(documents: Sequence[Document]) -> str:
     return "\n\n".join(document.page_content for document in documents)
 
 
+class OllamaConfigurationError(RuntimeError):
+    """Raised when Ollama endpoint or timeout configuration is missing or invalid."""
+
+
+def _get_ollama_timeout() -> float:
+    raw = os.getenv("OLLAMA_TIMEOUT", "").strip()
+    if not raw:
+        return 60.0
+    try:
+        timeout = float(raw)
+    except ValueError as exc:
+        raise OllamaConfigurationError("OLLAMA_TIMEOUT must be a positive number of seconds.") from exc
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise OllamaConfigurationError("OLLAMA_TIMEOUT must be a positive number of seconds.")
+    return timeout
+
+
 def process_documents_and_run_chain(
     query: str,
     repo_url: str | None = None,
@@ -165,23 +184,56 @@ def process_documents_and_run_chain(
     response_language: str = "English",
     documents: Sequence[Document] | None = None,
 ) -> str:
-    """Answer a literature query against uploaded documents using local Ollama."""
+    """Answer a literature query against uploaded documents using a configured Ollama endpoint."""
     full_query = query.strip()
     if repo_url:
         full_query += f"\n\nReference document URL: {repo_url}"
     source_documents = list(documents) if documents is not None else load_documents(pdf_paths or [])
-    llm = ChatOllama(model="llama3.1", temperature=0.2)
+    ollama_base_url = os.getenv("OLLAMA_BASE_URL", "").strip()
+    if not ollama_base_url:
+        raise OllamaConfigurationError(
+            "Literature analysis requires an Ollama endpoint. Set OLLAMA_BASE_URL "
+            "(for example, http://localhost:11434 locally or a hosted Ollama URL)."
+        )
+    ollama_model = os.getenv("OLLAMA_MODEL", "llama3.1")
+    ollama_embed_model = os.getenv("OLLAMA_EMBEDDING_MODEL", "all-minilm")
+    ollama_timeout = _get_ollama_timeout()
+    client_kwargs = {"timeout": ollama_timeout}
+    llm = ChatOllama(
+        model=ollama_model,
+        base_url=ollama_base_url,
+        temperature=0.2,
+        client_kwargs=client_kwargs,
+    )
     if not source_documents:
         return str(llm.invoke(f"Answer in {response_language}.\n\n{full_query[:12000]}").content)
     chunks = RecursiveCharacterTextSplitter(chunk_size=900, chunk_overlap=120).split_documents(source_documents)
-    vectorstore = Chroma.from_documents(documents=chunks, embedding=OllamaEmbeddings(model="all-minilm"))
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
-    prompt = ChatPromptTemplate.from_template(
-        "Answer using the supplied context. State when it is insufficient. Respond in {language}.\n\n"
-        "Context:\n{context}\n\nQuestion:\n{question}"
+    embeddings = OllamaEmbeddings(
+        model=ollama_embed_model,
+        base_url=ollama_base_url,
+        client_kwargs=client_kwargs,
     )
-    chain = (
-        {"context": retriever | format_docs, "question": RunnablePassthrough(), "language": lambda _: response_language}
-        | prompt | llm | StrOutputParser()
-    )
-    return chain.invoke(full_query[:12000])
+    collection_name = f"pathfinder_{uuid.uuid4().hex}"
+    vectorstore: Chroma | None = None
+    try:
+        vectorstore = Chroma(
+            collection_name=collection_name,
+            embedding_function=embeddings,
+        )
+        vectorstore.add_documents(chunks)
+        retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
+        prompt = ChatPromptTemplate.from_template(
+            "Answer using the supplied context. State when it is insufficient. Respond in {language}.\n\n"
+            "Context:\n{context}\n\nQuestion:\n{question}"
+        )
+        chain = (
+            {"context": retriever | format_docs, "question": RunnablePassthrough(), "language": lambda _: response_language}
+            | prompt | llm | StrOutputParser()
+        )
+        return chain.invoke(full_query[:12000])
+    finally:
+        if vectorstore is not None:
+            try:
+                vectorstore.delete_collection()
+            except Exception:
+                pass

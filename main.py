@@ -12,12 +12,31 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from agent import agent_app
-from agent1 import format_docs, load_documents, process_documents_and_run_chain
+from agent import (
+    OllamaConfigurationError,
+    agent_app,
+    format_docs,
+    load_documents,
+    process_documents_and_run_chain,
+)
 
 app = FastAPI(title="PATHFINDER API", version="2.1")
+
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
+_allowed_origins = [origin.strip().rstrip("/") for origin in _raw_origins.split(",") if origin.strip()] or ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins,
+    # Server-to-server requests from Streamlit do not send cookies or credentials.
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".txt", ".pptx"}
 
@@ -48,8 +67,11 @@ async def health_check():
 @app.post("/api/research", response_model=ResearchResponse)
 async def run_research_agent(request: ResearchRequest):
     """Run the LangGraph software/theoretical research workflow."""
+    query_clean = request.query.strip()
+    if not query_clean:
+        raise HTTPException(status_code=422, detail="Query must not be empty.")
     initial_state = {
-        "query": request.query.strip(),
+        "query": query_clean,
         "repo_link": (request.repo_link or "").strip(),
         "response_language": request.response_language,
         "domain": "",
@@ -57,7 +79,7 @@ async def run_research_agent(request: ResearchRequest):
         "plan": "",
     }
     try:
-        final_state = agent_app.invoke(initial_state)
+        final_state = await run_in_threadpool(agent_app.invoke, initial_state)
         return ResearchResponse(
             status="success",
             domain=final_state.get("domain", "theoretical"),
@@ -77,6 +99,9 @@ async def run_literature_agent(
     files: Optional[list[UploadFile]] = File(default=None),
 ):
     """Accept the multipart contract sent by the Streamlit literature UI."""
+    query_clean = query.strip()
+    if not query_clean:
+        raise HTTPException(status_code=422, detail="Query must not be empty.")
     saved_paths: list[str] = []
     parsed_files: list[str] = []
     total_bytes = 0
@@ -103,19 +128,33 @@ async def run_literature_agent(
                 await uploaded.close()
 
             try:
-                documents = load_documents(saved_paths)
+                documents = await run_in_threadpool(load_documents, saved_paths)
                 raw_markdown = format_docs(documents)
-                answer = process_documents_and_run_chain(
-                    query=query.strip(),
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail="One or more uploaded documents could not be read. Verify the PDF, TXT, or PPTX files are valid and not corrupted.",
+                ) from exc
+
+            try:
+                answer = await run_in_threadpool(
+                    process_documents_and_run_chain,
+                    query=query_clean,
                     repo_url=(doc_link or "").strip() or None,
                     pdf_paths=saved_paths,
                     response_language=response_language,
                     documents=documents,
                 )
+            except OllamaConfigurationError as exc:
+                if not os.getenv("OLLAMA_BASE_URL", "").strip():
+                    detail = "Literature analysis is unavailable because the cloud Ollama endpoint is not configured (set OLLAMA_BASE_URL)."
+                else:
+                    detail = "Literature analysis is unavailable due to an invalid Ollama configuration. Check OLLAMA_BASE_URL and OLLAMA_TIMEOUT."
+                raise HTTPException(status_code=503, detail=detail) from exc
             except Exception as exc:
                 raise HTTPException(
                     status_code=503,
-                    detail="Literature analysis failed. Check that Ollama is running and the configured model is available.",
+                    detail="Literature analysis failed. Verify that the configured Ollama endpoint is reachable and the required models are available.",
                 ) from exc
 
         return {
@@ -132,9 +171,5 @@ async def run_literature_agent(
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

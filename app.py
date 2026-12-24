@@ -7,8 +7,22 @@ import streamlit as st
 # ---------------------------------------------------------
 # Configuration & Backend Endpoints
 # ---------------------------------------------------------
-API_URL = os.getenv("PATHFINDER_API_URL", "http://localhost:8000/api/research")
-LIT_API_URL = os.getenv("PATHFINDER_LIT_API_URL", "http://localhost:8000/api/literature")
+def _get_config(key: str, default: str = "") -> str:
+    value = os.getenv(key)
+    if value:
+        return value.strip()
+    try:
+        secret_val = st.secrets.get(key)
+        if secret_val:
+            return str(secret_val).strip()
+    except Exception:
+        pass
+    return default
+
+
+_backend_base = _get_config("PATHFINDER_BACKEND_URL", "http://localhost:8000").rstrip("/")
+API_URL = _get_config("PATHFINDER_API_URL", f"{_backend_base}/api/research")
+LIT_API_URL = _get_config("PATHFINDER_LIT_API_URL", f"{_backend_base}/api/literature")
 REQUEST_TIMEOUT = 180
 
 TRANSLATIONS = {
@@ -36,7 +50,7 @@ TRANSLATIONS = {
         "clear": "New Session",
         "empty_prompt": "Please define a research objective or question before proceeding.",
         "bad_repo": "Invalid repository format. Please provide a standard GitHub URL (e.g., https://github.com/owner/repo).",
-        "connection": "Unable to connect to Pathfinder backend. Start the service at port 8000: uvicorn main:app --reload",
+        "connection": "Unable to connect to the Pathfinder backend. Verify the configured backend URL and confirm the API service is running.",
         "timeout": "Backend analysis timed out. The model or search index took too long to complete.",
         "success": "Synthesis Complete",
         "software": "Software Implementation",
@@ -603,8 +617,8 @@ with st.sidebar:
     st.markdown(
         f"""
         <div style="display:flex; align-items:center; gap:12px; margin-bottom: 1.5rem; padding: 4px 2px;">
-            <div style="width:38px; height:38px; background:linear-gradient(135deg, {accent}, #3B82F6); 
-                        border-radius:10px; display:flex; align-items:center; justify-content:center; 
+            <div style="width:38px; height:38px; background:linear-gradient(135deg, {accent}, #3B82F6);
+                        border-radius:10px; display:flex; align-items:center; justify-content:center;
                         font-size:20px; font-weight:800; color:#0B0E14; box-shadow:0 4px 12px {accent_glow};">
                 🧭
             </div>
