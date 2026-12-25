@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("pf-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>PATHFINDER 2.0 | AI Research to Implementation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#F8FAFC, #0B0E14);
+      --sidebar: light-dark(#FFFFFF, #11151F);
+      --surface: light-dark(#FFFFFF, #161B26);
+      --surface-hover: light-dark(#F1F5F9, #1F2636);
+      --border: light-dark(#E2E8F0, #262E3D);
+      --text: light-dark(#0F172A, #E6EDF3);
+      --muted: light-dark(#64748B, #8B949E);
+      --accent: light-dark(#0D9488, #2DD4BF);
+      --accent-glow: light-dark(rgba(13, 148, 136, 0.12), rgba(45, 212, 191, 0.14));
+      --badge-bg: light-dark(#E6FFFA, #1A2E2B);
+      --badge-fg: light-dark(#0D9488, #5EEAD4);
+      --danger-bg: light-dark(#FEF2F2, rgba(239, 68, 68, 0.14));
+      --danger-border: light-dark(#FECACA, rgba(239, 68, 68, 0.35));
+      --danger-fg: light-dark(#B91C1C, #FCA5A5);
+      --shadow: light-dark(0 6px 24px rgba(15, 23, 42, 0.06), 0 8px 32px rgba(0, 0, 0, 0.35));
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+    code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #3B82F6);
+      display: grid; place-items: center; font-size: 20px; color: #0B0E14;
+      box-shadow: 0 4px 12px var(--accent-glow);
+      flex: none;
+    }
+    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.03em; }
+    .brand-title span { color: var(--accent); }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .btn {
+      font: inherit; font-weight: 600; font-size: 0.88rem;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text);
+      padding: 10px 14px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--accent); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent); border-color: var(--accent);
+      color: #0B0E14; font-weight: 700;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.92; background: var(--accent); transform: translateY(-1px); }
+
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 2px 0; }
+    .section-label {
+      font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 8px;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 6px; }
+    .history-item {
+      text-align: left; width: 100%; font: inherit; font-size: 0.82rem;
+      padding: 8px 10px; border-radius: 10px;
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border); cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .history-item:hover { background: var(--surface-hover); border-color: var(--accent); }
+
+    details.settings {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; background: var(--surface);
+    }
+    details.settings summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .settings-body { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .field-label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    select, input[type="url"], input[type="text"], textarea {
+      width: 100%; font: inherit; font-size: 0.92rem;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; outline: none;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+    .sidebar-foot { margin-top: auto; font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+    .sidebar-foot a { color: var(--accent); text-decoration: none; }
+
+    .main { padding: 28px clamp(18px, 4vw, 48px) 60px; max-width: 1060px; width: 100%; margin: 0 auto; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--badge-bg); color: var(--badge-fg);
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(1.85rem, 3.6vw, 2.9rem);
+      font-weight: 800; line-height: 1.12; letter-spacing: -0.04em;
+      margin: 12px 0 10px;
+    }
+    .hero-sub { color: var(--muted); font-size: 1rem; line-height: 1.6; max-width: 720px; margin: 0 0 24px; }
+
+    .suggestions {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .chip {
+      text-align: left; font: inherit; color: var(--text);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .chip:hover { border-color: var(--accent); background: var(--surface-hover); transform: translateY(-2px); }
+    .chip-title { font-weight: 700; font-size: 0.86rem; margin-bottom: 4px; }
+    .chip-desc { color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+
+    .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mode-pill {
+      font: inherit; font-size: 0.86rem; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-pill[aria-pressed="true"] {
+      color: var(--badge-fg); background: var(--badge-bg); border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px; box-shadow: var(--shadow);
+    }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; margin-top: 14px; }
+    .row-lit { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; align-items: end; margin-top: 14px; }
+    @media (max-width: 720px) {
+      .row, .row-lit { grid-template-columns: 1fr; }
+    }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+    .file-input {
+      width: 100%; padding: 9px; border-radius: 12px;
+      border: 1px dashed var(--border); background: var(--bg); color: var(--text);
+    }
+
+    .alert {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-fg);
+      font-size: 0.88rem; line-height: 1.5;
+    }
+    .status-bar {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: var(--badge-bg); border: 1px solid var(--accent); color: var(--badge-fg);
+      font-size: 0.88rem; display: flex; align-items: center; gap: 10px;
+    }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid currentColor; border-right-color: transparent;
+      animation: spin 0.75s linear infinite; flex: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { margin-top: 28px; }
+    .metrics {
+      display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 18px;
+    }
+    @media (max-width: 720px) { .metrics { grid-template-columns: 1fr; } }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .metric-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric-value { font-size: 1.05rem; font-weight: 700; color: var(--accent); margin-top: 4px; word-break: break-word; }
+
+    [role="tablist"] {
+      display: flex; overflow-x: auto; gap: 4px;
+      border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    [role="tab"] {
+      position: relative; flex: none; font: inherit; font-weight: 600; font-size: 0.88rem;
+      background: transparent; border: none; color: var(--muted);
+      padding: 10px 16px; cursor: pointer;
+    }
+    [role="tab"][aria-selected="true"] { color: var(--accent); }
+    [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+    .panel-inner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; line-height: 1.65;
+    }
+    .panel-inner pre {
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 12px; border-radius: 10px; overflow-x: auto; font-size: 0.84rem;
+    }
+    .panel-inner code { background: var(--bg); padding: 1px 5px; border-radius: 5px; font-size: 0.86em; }
+    .panel-inner pre code { padding: 0; background: transparent; }
+    .trace-step { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+    .trace-step:last-child { margin-bottom: 0; }
+    .trace-num {
+      width: 28px; height: 28px; border-radius: 50%; flex: none;
+      background: var(--badge-bg); color: var(--badge-fg);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.85rem;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🧭</div>
+        <div>
+          <div class="brand-title">PATHFINDER <span>2.0</span></div>
+          <div class="brand-sub" id="tagline">Research to Implementation Engine</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn" id="new-session-btn">＋ New Session</button>
+      <hr class="divider">
+
+      <div>
+        <div class="section-label" id="history-label">Recent Sessions</div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+
+      <hr class="divider">
+
+      <details class="settings">
+        <summary id="settings-label">⚙️ Settings &amp; Environment</summary>
+        <div class="settings-body">
+          <div>
+            <label class="field-label" for="theme-select" id="theme-label">Color Scheme</label>
+            <select id="theme-select">
+              <option value="system">System Default</option>
+              <option value="dark">Obsidian Dark</option>
+              <option value="light">Clean Light</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="lang-select" id="lang-label">Response Language</label>
+            <select id="lang-select">
+              <option>English</option>
+              <option>Mandarin Chinese</option>
+              <option>Japanese</option>
+              <option>Hindi</option>
+              <option>Spanish</option>
+              <option>French</option>
+              <option>German</option>
+            </select>
+          </div>
+          <div class="hint">
+            <div><strong>Research API:</strong> <code>/api/research</code></div>
+            <div><strong>Literature API:</strong> <code>/api/literature</code></div>
+          </div>
+        </div>
+      </details>
+
+      <div class="sidebar-foot">
+        <div>PATHFINDER 2.0 • Autonomous Research-to-Code Framework</div>
+        <div><a href="/docs" target="_blank" rel="noreferrer">API Docs</a> · <a href="/health" target="_blank" rel="noreferrer">Health Check</a></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <span class="hero-badge" id="workspace-badge">⚡ Workspace</span>
+      <h1 id="headline">Where should research take your codebase?</h1>
+      <p class="hero-sub" id="intro">Synthesize scientific papers, technical specs, or repositories into actionable engineering plans.</p>
+
+      <section id="suggestions-wrap">
+        <p class="hint" id="suggestions-title" style="font-weight:600;margin-bottom:10px;">Or get inspired by typical research-to-code workflows:</p>
+        <div class="suggestions" id="suggestions"></div>
+      </section>
+
+      <div class="mode-switch" role="group" aria-label="Assessment mode">
+        <button type="button" class="mode-pill" id="mode-git" aria-pressed="true">GitHub Codebase</button>
+        <button type="button" class="mode-pill" id="mode-lit" aria-pressed="false">Literature &amp; Documents</button>
+      </div>
+
+      <form class="card" id="research-form">
+        <label class="field-label" for="query-input" id="prompt-label">Research Objective or Hypothesis</label>
+        <textarea id="query-input" rows="4" placeholder="e.g. Implement late-interaction ColBERT retrieval with hybrid BM25 re-ranking..."></textarea>
+
+        <div class="row" id="git-fields">
+          <div>
+            <label class="field-label" for="repo-input" id="repo-label">Target GitHub Repository</label>
+            <input id="repo-input" type="url" placeholder="https://github.com/owner/repository">
+            <div class="hint" id="repo-hint">Optional for purely theoretical or literature requests.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="submit-btn-git">🚀 Synthesize Plan</button>
+        </div>
+
+        <div class="row-lit hidden" id="lit-fields">
+          <div>
+            <label class="field-label" for="files-input" id="upload-label">Upload Reference Papers / Notes (PDF, PPTX, TXT)</label>
+            <input id="files-input" class="file-input" type="file" accept=".pdf,.txt,.pptx" multiple>
+            <div class="hint">Requires an external Ollama endpoint (<code>OLLAMA_BASE_URL</code>). Vercel serverless requests are capped at 4.5 MB.</div>
+          </div>
+          <div>
+            <label class="field-label" for="doc-link-input" id="doc-link-label">Direct Paper / Document URL</label>
+            <input id="doc-link-input" type="url" placeholder="https://arxiv.org/abs/...">
+            <button type="submit" class="btn btn-primary" id="submit-btn-lit" style="width:100%;margin-top:10px;">🚀 Synthesize Plan</button>
+          </div>
+        </div>
+
+        <div class="status-bar hidden" id="status-bar" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="status-text">Analyzing…</span>
+        </div>
+        <div class="alert hidden" id="error-box" role="alert"></div>
+      </form>
+
+      <section class="results hidden" id="results-section">
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Objective</div>
+            <div class="metric-value" id="res-query"></div>
+            <div class="hint" id="res-source"></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" id="domain-label">Classified Intent</div>
+            <div class="metric-value" id="res-domain"></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label" id="status-label">Pipeline Status</div>
+            <div class="metric-value" id="res-status"></div>
+          </div>
+        </div>
+
+        <div role="tablist" aria-label="Analysis results">
+          <button type="button" role="tab" id="tab-plan" aria-selected="true">📋 Implementation Roadmap</button>
+          <button type="button" role="tab" id="tab-notes" aria-selected="false">📑 Retrieved Research Notes</button>
+          <button type="button" role="tab" id="tab-trace" aria-selected="false">🧭 Agent Reasoning &amp; Routing</button>
+          <button type="button" role="tab" id="tab-sources" aria-selected="false">📁 Source Files</button>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="tab-plan" id="panel-plan" tabindex="0">
+          <div class="panel-inner">
+            <div id="plan-content"></div>
+            <hr class="divider" style="margin:18px 0;">
+            <button type="button" class="btn" id="download-btn">📥 Export Report (.md)</button>
+          </div>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-notes" id="panel-notes" hidden="until-found">
+          <div class="panel-inner" id="notes-content"></div>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-trace" id="panel-trace" hidden="until-found">
+          <div class="panel-inner">
+            <div class="trace-step">
+              <span class="trace-num">1</span>
+              <div><strong>Intent &amp; Domain Classification</strong><div class="hint" id="trace-domain-desc"></div></div>
+            </div>
+            <div class="trace-step">
+              <span class="trace-num">2</span>
+              <div><strong>Context Retrieval &amp; Graph Traversal</strong><div class="hint">Extracted structural repo context and literature notes for synthesis.</div></div>
+            </div>
+            <div class="trace-step">
+              <span class="trace-num">3</span>
+              <div><strong>Engineering Roadmap Synthesis</strong><div class="hint">Generated technical architecture, implementation phases, and code guidance.</div></div>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" aria-labelledby="tab-sources" id="panel-sources" hidden="until-found">
+          <div class="panel-inner" id="sources-content"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TRANSLATIONS = {
+      English: {
+        tagline: "Research to Implementation Engine",
+        headline: "Where should research take your codebase?",
+        intro: "Synthesize scientific papers, technical specs, or repositories into actionable engineering plans.",
+        workspace: "Workspace",
+        prompt: "Research Objective or Hypothesis",
+        prompt_placeholder: "e.g. Implement late-interaction ColBERT retrieval with hybrid BM25 re-ranking...",
+        repo: "Target GitHub Repository",
+        repo_optional: "Optional for purely theoretical or literature requests.",
+        run: "Synthesize Plan",
+        running: "Agent pipeline analyzing domain, retrieving literature & drafting execution plan…",
+        plan: "Implementation Roadmap",
+        trace: "Agent Reasoning & Routing",
+        domain: "Classified Intent",
+        raw: "Retrieved Research Notes",
+        download: "Export Report (.md)",
+        clear: "New Session",
+        empty_prompt: "Please define a research objective or question before proceeding.",
+        bad_repo: "Invalid repository format. Please provide a standard GitHub URL (e.g., https://github.com/owner/repo).",
+        connection: "Unable to connect to the Pathfinder backend. Verify the configured backend URL and confirm the API service is running.",
+        software: "Software Implementation",
+        theoretical: "Theoretical & Literature Research",
+        history: "Recent Sessions",
+        no_history: "No previous sessions saved.",
+        settings: "Settings & Environment",
+        theme: "Color Scheme",
+        language: "Response Language",
+        status: "Pipeline Status",
+        lit_mode: "Literature & Documents",
+        git_mode: "GitHub Codebase",
+        upload_docs: "Upload Reference Papers / Notes (PDF, PPTX, TXT)",
+        doc_link: "Direct Paper / Document URL",
+        suggestions_title: "Or get inspired by typical research-to-code workflows:",
+      },
+      Hindi: {
+        tagline: "रिसर्च से इम्प्लीमेंटेशन तक", headline: "रिसर्च को काम करने वाले कोड में बदलें।",
+        intro: "अपने रिसर्च प्रश्न को GitHub repository से जोड़ें और उपयोगी implementation plan पाएँ।",
+        workspace: "वर्कस्पेस", prompt: "रिसर्च उद्देश्य या परिकल्पना", prompt_placeholder: "जैसे hybrid search से retrieval accuracy बेहतर करना...",
+        repo: "GitHub repository (ज़रूरी नहीं)", repo_optional: "थ्योरी वाले प्रश्नों के लिए repository ज़रूरी नहीं है।",
+        run: "प्लान तैयार करें", running: "Pathfinder आपके अनुरोध का विश्लेषण कर रहा है…", plan: "तैयार किया गया प्लान",
+        trace: "Agent Route & Reasoning", domain: "अनुरोध का प्रकार", raw: "रिसर्च नोट्स", download: "रिपोर्ट डाउनलोड करें (.md)",
+        clear: "नया सत्र", empty_prompt: "Agent चलाने से पहले prompt लिखें।", bad_repo: "GitHub repository URL सही नहीं लग रहा।",
+        connection: "FastAPI backend से कनेक्ट नहीं हो पाया।", software: "सॉफ्टवेयर / इम्प्लीमेंटेशन", theoretical: "रिसर्च / थ्योरी",
+        history: "हाल के सत्र", no_history: "हाल के सत्र यहाँ दिखेंगे।", settings: "सेटिंग्स", theme: "थीम", language: "जवाब की भाषा",
+        status: "स्थिति", lit_mode: "रिसर्च पेपर असेसमेंट", git_mode: "गिटहब असेसमेंट",
+        upload_docs: "रेफरेंस डाक्यूमेंट्स अपलोड करें (PDF, PPTX, TXT)", doc_link: "दस्तावेज़ लिंक (URL)",
+        suggestions_title: "या इन रिसर्च उदाहरणों में से चुनें:",
+      },
+      Spanish: {
+        tagline: "De la investigación a la implementación", headline: "¿Hacia dónde debería llevar la investigación a tu código?",
+        intro: "Sintetiza artículos científicos y repositorios en planes de implementación prácticos.",
+        workspace: "Espacio de trabajo", prompt: "Objetivo de investigación o hipótesis", prompt_placeholder: "p. ej., Búsqueda híbrida con BM25 y embeddings densos...",
+        repo: "Repositorio GitHub", repo_optional: "Opcional para preguntas teóricas.", run: "Sintetizar plan",
+        running: "Analizando solicitud y diseñando plan...", plan: "Plan de implementación", trace: "Ruta y razonamiento del agente",
+        domain: "Intención clasificada", raw: "Notas de investigación", download: "Descargar informe (.md)", clear: "Nueva sesión",
+        empty_prompt: "Escribe una solicitud antes de continuar.", bad_repo: "URL de GitHub no válida.",
+        connection: "No se pudo conectar con el backend.", software: "Implementación de Software", theoretical: "Investigación Teórica",
+        history: "Sesiones recientes", no_history: "No hay sesiones previas.", settings: "Ajustes", theme: "Tema", language: "Idioma de respuesta",
+        status: "Estado", lit_mode: "Literatura y Documentos", git_mode: "Repositorio GitHub",
+        upload_docs: "Subir referencias (PDF, PPTX, TXT)", doc_link: "Enlace del documento (URL)",
+        suggestions_title: "O prueba una de estas ideas de investigación:",
+      },
+      French: {
+        tagline: "De la recherche à l’implémentation", headline: "Donnez vie à la recherche dans votre code.",
+        intro: "Transformez des articles scientifiques ou des dépôts en plans d’ingénierie prêts à l’emploi.",
+        workspace: "Espace de travail", prompt: "Objectif de recherche", prompt_placeholder: "ex. Implémenter un reranker cross-encoder sur un index dense...",
+        repo: "Dépôt GitHub", repo_optional: "Optionnel pour les demandes théoriques.", run: "Générer le plan",
+        running: "Synthèse et recherche en cours…", plan: "Plan d’action", trace: "Raisonnement de l’agent",
+        domain: "Intention détectée", raw: "Notes et contexte", download: "Exporter le rapport (.md)", clear: "Nouvelle session",
+        empty_prompt: "Veuillez préciser un objectif avant de lancer l'agent.", bad_repo: "URL de dépôt GitHub invalide.",
+        connection: "Impossible de contacter l'API FastAPI.", software: "Implémentation logicielle", theoretical: "Recherche théorique",
+        history: "Historique des sessions", no_history: "Aucun historique disponible.", settings: "Paramètres", theme: "Thème", language: "Langue de réponse",
+        status: "Statut", lit_mode: "Documents & Littérature", git_mode: "Dépôt GitHub",
+        upload_docs: "Documents de référence (PDF, PPTX, TXT)", doc_link: "Lien vers document (URL)",
+        suggestions_title: "Ou commencez par un cas d'usage courant :",
+      },
+      German: {
+        tagline: "Von Forschung zur Umsetzung", headline: "Verwandle Forschung in produktiven Code.",
+        intro: "Verknüpfe Paper oder Repositories mit einem praxisnahen Entwicklungsplan.",
+        workspace: "Arbeitsbereich", prompt: "Forschungsziel oder Frage", prompt_placeholder: "z. B. HNSW-Vektorsuche mit Prefetching optimieren…",
+        repo: "GitHub Repository", repo_optional: "Optional für rein theoretische Themen.", run: "Plan synthetisieren",
+        running: "Analysiere Anfrage und erstelle Roadmap…", plan: "Fahrplan & Architektur", trace: "Agenten-Routing & Trace",
+        domain: "Erkannte Absicht", raw: "Recherche-Quellen", download: "Bericht exportieren (.md)", clear: "Neue Sitzung",
+        empty_prompt: "Bitte formuliere zuerst dein Ziel.", bad_repo: "Ungültige GitHub-URL.",
+        connection: "FastAPI-Backend nicht erreichbar.", software: "Software-Implementierung", theoretical: "Theoretische Forschung",
+        history: "Verlauf", no_history: "Noch keine Sitzungen vorhanden.", settings: "Einstellungen", theme: "Design", language: "Antwortsprache",
+        status: "Status", lit_mode: "Literatur & Dokumente", git_mode: "GitHub Repository",
+        upload_docs: "Referenzdateien (PDF, PPTX, TXT)", doc_link: "Dokumenten-URL",
+        suggestions_title: "Oder wähle ein vorgeschlagenes Thema:",
+      },
+      "Mandarin Chinese": {
+        tagline: "从研究到工程落地", headline: "将学术研究与代码仓库无缝融合",
+        intro: "快速把研究论文、前沿想法转化为详细可落地的架构与开发规划。",
+        workspace: "工作台", prompt: "研究目标或技术假设", prompt_placeholder: "例如：结合 BM25 与语义向量检索并应用交叉编码重排序……",
+        repo: "GitHub 目标仓库", repo_optional: "纯理论研究可不填代码库。", run: "生成实施方案",
+        running: "智能体正在检索学术上下文并拆解工程实施步骤……", plan: "实施路线图", trace: "思考链路 (Agent Trace)",
+        domain: "任务意图", raw: "提取的研究上下文", download: "导出 Markdown 报告", clear: "新建会话",
+        empty_prompt: "请先输入研究目标或问题。", bad_repo: "GitHub 仓库地址格式不正确。",
+        connection: "无法连接到后端 FastAPI 服务。", software: "工程实施方案", theoretical: "学术/理论研究",
+        history: "历史分析", no_history: "暂无历史记录", settings: "系统偏好", theme: "显示主题", language: "回复语言",
+        status: "执行状态", lit_mode: "学术文献与文档", git_mode: "GitHub 代码库评估",
+        upload_docs: "上传参考文档 (PDF, PPTX, TXT)", doc_link: "文献/论文在线链接 (URL)",
+        suggestions_title: "或从以下前沿研究模板开始：",
+      },
+      Japanese: {
+        tagline: "研究から本番実装へ", headline: "研究の知見を、動作するコードアーキテクチャへ。",
+        intro: "最新の論文やアイデアをリポジトリと結びつけ、具体的な実装ロードマップを策定します。",
+        workspace: "ワークスペース", prompt: "研究テーマ・実装目標", prompt_placeholder: "例：ハイブリッド検索とCross-Encoderによるリランキング実装...",
+        repo: "GitHub リポジトリ", repo_optional: "理論分析の場合、リポジトリは不要です。", run: "プランを生成",
+        running: "エージェントが文献探索および実装設計を実行中…", plan: "実装ロードマップ", trace: "推論ルート (Agent Trace)",
+        domain: "分類された意図", raw: "抽出されたリサーチノート", download: "Markdown形式で書き出し", clear: "新しいセッション",
+        empty_prompt: "プロンプトを入力してください。", bad_repo: "有効な GitHub リポジトリURLを指定してください。",
+        connection: "FastAPIバックエンドに接続できません。", software: "ソフトウェア実装", theoretical: "理論・文献研究",
+        history: "最近のセッション", no_history: "履歴はありません。", settings: "設定", theme: "テーマ", language: "出力言語",
+        status: "ステータス", lit_mode: "文献・ドキュメント評価", git_mode: "GitHub リポジトリ評価",
+        upload_docs: "参考資料を添付 (PDF, PPTX, TXT)", doc_link: "ドキュメント/論文URL",
+        suggestions_title: "または代表的なユースケースから選択：",
+      },
+    };
+
+    const SUGGESTED = [
+      { title: "⚡ Hybrid RAG with ColBERT Late-Interaction", desc: "Design a hybrid BM25 + dense neural search pipeline with token-level ColBERT re-ranking.", mode: "git" },
+      { title: "🧠 Speculative Decoding for LLM Inference", desc: "Implement speculative sampling with a draft-target model setup to cut generation latency.", mode: "git" },
+      { title: "📑 Paper Review & Mathematical Core Extraction", desc: "Extract core mathematical assumptions, loss formulations, and benchmarks from recent literature.", mode: "lit" },
+    ];
+
+    const state = {
+      mode: "git",
+      lang: "English",
+      result: null,
+      history: (() => { try { return JSON.parse(localStorage.getItem("pf-history") || "[]"); } catch (_) { return []; } })(),
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const GITHUB_RE = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s#?]+\/?(?:[?#].*)?$/i;
+
+    function escapeHtml(text) {
+      return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderMarkdown(md) {
+      const escaped = escapeHtml(md || "");
+      const blocks = escaped.split(/```([\s\S]*?)```/g);
+      return blocks.map((part, i) => {
+        if (i % 2 === 1) {
+          const clean = part.replace(/^[a-zA-Z0-9_-]*\n/, "");
+          return `<pre><code>${clean}</code></pre>`;
+        }
+        return part
+          .replace(/^### (.*)$/gm, "<h3>$1</h3>")
+          .replace(/^## (.*)$/gm, "<h2>$1</h2>")
+          .replace(/^# (.*)$/gm, "<h1>$1</h1>")
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+          .replace(/\n{2,}/g, "</p><p>")
+          .replace(/\n/g, "<br>");
+      }).join("");
+    }
+
+    function tr() { return TRANSLATIONS[state.lang] || TRANSLATIONS.English; }
+
+    function applyTranslations() {
+      const t = tr();
+      $("tagline").textContent = t.tagline;
+      $("new-session-btn").textContent = `＋ ${t.clear}`;
+      $("history-label").textContent = t.history;
+      $("settings-label").textContent = `⚙️ ${t.settings}`;
+      $("theme-label").textContent = t.theme;
+      $("lang-label").textContent = t.language;
+      $("workspace-badge").textContent = `⚡ ${t.workspace}`;
+      $("headline").textContent = t.headline;
+      $("intro").textContent = t.intro;
+      $("suggestions-title").textContent = t.suggestions_title;
+      $("mode-git").textContent = t.git_mode;
+      $("mode-lit").textContent = t.lit_mode;
+      $("prompt-label").textContent = t.prompt;
+      $("query-input").placeholder = t.prompt_placeholder;
+      $("repo-label").textContent = t.repo;
+      $("repo-hint").textContent = t.repo_optional;
+      $("upload-label").textContent = t.upload_docs;
+      $("doc-link-label").textContent = t.doc_link;
+      $("submit-btn-git").textContent = `🚀 ${t.run}`;
+      $("submit-btn-lit").textContent = `🚀 ${t.run}`;
+      $("domain-label").textContent = t.domain;
+      $("status-label").textContent = t.status;
+      $("tab-plan").textContent = `📋 ${t.plan}`;
+      $("tab-notes").textContent = `📑 ${t.raw}`;
+      $("tab-trace").textContent = `🧭 ${t.trace}`;
+      $("download-btn").textContent = `📥 ${t.download}`;
+      renderHistory();
+      if (state.result) renderResult(state.result);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      $("mode-git").setAttribute("aria-pressed", String(mode === "git"));
+      $("mode-lit").setAttribute("aria-pressed", String(mode === "lit"));
+      $("git-fields").classList.toggle("hidden", mode !== "git");
+      $("lit-fields").classList.toggle("hidden", mode !== "lit");
+    }
+
+    function renderSuggestions() {
+      const container = $("suggestions");
+      container.innerHTML = "";
+      SUGGESTED.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.innerHTML = `<div class="chip-title">${escapeHtml(s.title)}</div><div class="chip-desc">${escapeHtml(s.desc)}</div>`;
+        btn.addEventListener("click", () => {
+          $("query-input").value = s.desc;
+          setMode(s.mode);
+          $("query-input").focus();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderHistory() {
+      const list = $("history-list");
+      list.innerHTML = "";
+      if (!state.history.length) {
+        const empty = document.createElement("div");
+        empty.className = "hint";
+        empty.textContent = tr().no_history;
+        list.appendChild(empty);
+        return;
+      }
+      state.history.slice(-8).reverse().forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-item";
+        const icon = item.domain === "software" ? "💻" : "📄";
+        btn.textContent = `${icon} ${item.query}`;
+        btn.title = item.query;
+        btn.addEventListener("click", () => {
+          state.result = item.data;
+          $("query-input").value = item.query;
+          renderResult(item.data);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function showError(msg) {
+      $("error-box").textContent = msg;
+      $("error-box").classList.remove("hidden");
+    }
+
+    function clearError() {
+      $("error-box").textContent = "";
+      $("error-box").classList.add("hidden");
+    }
+
+    function setLoading(loading) {
+      $("submit-btn-git").disabled = loading;
+      $("submit-btn-lit").disabled = loading;
+      $("status-text").textContent = tr().running;
+      $("status-bar").classList.toggle("hidden", !loading);
+    }
+
+    function renderResult(data) {
+      const t = tr();
+      const domain = data.domain || "theoretical";
+      const domainLabel = domain === "software" ? t.software : t.theoretical;
+      $("suggestions-wrap").classList.add("hidden");
+      $("results-section").classList.remove("hidden");
+      $("res-query").textContent = data.query || "";
+      $("res-source").textContent = data.repo_link ? `Source / Context: ${data.repo_link}` : "";
+      $("res-domain").textContent = domainLabel;
+      $("res-status").textContent = (data.status || "success").replace(/^./, (c) => c.toUpperCase());
+      $("plan-content").innerHTML = data.plan ? `<p>${renderMarkdown(data.plan)}</p>` : "<p>No synthesis roadmap returned by model.</p>";
+      $("notes-content").innerHTML = data.raw_markdown ? `<p>${renderMarkdown(data.raw_markdown)}</p>` : `<p class="hint">No auxiliary research notes were retrieved for this query.</p>`;
+      $("trace-domain-desc").textContent = `Request classified as "${domain}" based on semantic intent and engineering requirements.`;
+      const sources = data.parsed_files || [];
+      $("sources-content").innerHTML = sources.length
+        ? `<ul>${sources.map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join("")}</ul>`
+        : `<p class="hint">No dedicated documents or uploaded files were linked to this session.</p>`;
+    }
+
+    // Accessible tabs with hidden="until-found" + beforematch sync
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = tabs.map((tab) => $(tab.id.replace("tab-", "panel-")));
+    function selectTab(index) {
+      tabs.forEach((tab, i) => {
+        const active = i === index;
+        tab.setAttribute("aria-selected", String(active));
+        panels[i].hidden = active ? false : "until-found";
+        if (active) panels[i].setAttribute("tabindex", "0");
+        else panels[i].removeAttribute("tabindex");
+      });
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => selectTab(i));
+      panels[i].addEventListener("beforematch", () => selectTab(i));
+    });
+
+    // Theme override synced with <meta name="color-scheme">
+    const themeSelect = $("theme-select");
+    try {
+      const stored = localStorage.getItem("pf-color-scheme");
+      themeSelect.value = stored === "light" || stored === "dark" ? stored : "system";
+    } catch (_) {}
+    themeSelect.addEventListener("change", () => {
+      const val = themeSelect.value;
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (val === "system") {
+        meta.content = "light dark";
+        try { localStorage.removeItem("pf-color-scheme"); } catch (_) {}
+      } else {
+        meta.content = val;
+        try { localStorage.setItem("pf-color-scheme", val); } catch (_) {}
+      }
+    });
+
+    $("lang-select").addEventListener("change", (e) => {
+      state.lang = e.target.value;
+      applyTranslations();
+    });
+    $("mode-git").addEventListener("click", () => setMode("git"));
+    $("mode-lit").addEventListener("click", () => setMode("lit"));
+    $("new-session-btn").addEventListener("click", () => {
+      state.result = null;
+      $("query-input").value = "";
+      $("repo-input").value = "";
+      $("doc-link-input").value = "";
+      $("files-input").value = "";
+      $("results-section").classList.add("hidden");
+      $("suggestions-wrap").classList.remove("hidden");
+      clearError();
+    });
+
+    $("download-btn").addEventListener("click", () => {
+      if (!state.result) return;
+      const t = tr();
+      const d = state.result;
+      const domainLabel = d.domain === "software" ? t.software : t.theoretical;
+      const md = [
+        "# PATHFINDER 2.0 — Research Synthesis Report", "",
+        `- **Date:** ${new Date().toISOString()}`,
+        `- **Query:** ${d.query || ""}`,
+        `- **Target Domain:** ${domainLabel}`,
+        `- **Repository/Source:** ${d.repo_link || "None Provided"}`, "",
+        "---", "", `## ${t.plan}`, "", d.plan || "", "",
+        "---", "", `## ${t.raw}`, "", d.raw_markdown || "No context notes attached.",
+      ].join("\n");
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `pathfinder-plan-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $("research-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      const t = tr();
+      const query = $("query-input").value.trim();
+      const repoLink = $("repo-input").value.trim();
+      const docLink = $("doc-link-input").value.trim();
+      const files = [...$("files-input").files];
+
+      if (!query) { showError(t.empty_prompt); return; }
+      if (state.mode === "git" && repoLink && !GITHUB_RE.test(repoLink)) { showError(t.bad_repo); return; }
+
+      setLoading(true);
+      try {
+        let response;
+        if (state.mode === "git") {
+          response = await fetch("/api/research", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, repo_link: repoLink, response_language: state.lang }),
+          });
+        } else {
+          const form = new FormData();
+          form.append("query", query);
+          form.append("response_language", state.lang);
+          form.append("doc_link", docLink);
+          files.forEach((f) => form.append("files", f, f.name));
+          response = await fetch("/api/literature", { method: "POST", body: form });
+        }
+
+        let payload;
+        try { payload = await response.json(); } catch (_) { payload = {}; }
+        if (!response.ok) {
+          showError(`Error ${response.status}: ${payload.detail || response.statusText || "Request failed."}`);
+          return;
+        }
+        const data = {
+          ...payload,
+          query,
+          repo_link: state.mode === "git" ? repoLink : docLink,
+          parsed_files: state.mode === "lit" ? [...files.map((f) => f.name), ...(docLink ? [docLink] : [])] : [],
+        };
+        state.result = data;
+        state.history.push({ query, domain: data.domain || "unknown", data });
+        try { localStorage.setItem("pf-history", JSON.stringify(state.history.slice(-12))); } catch (_) {}
+        renderHistory();
+        renderResult(data);
+        selectTab(0);
+      } catch (_) {
+        showError(t.connection);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    renderSuggestions();
+    applyTranslations();
+  </script>
+</body>
+</html>

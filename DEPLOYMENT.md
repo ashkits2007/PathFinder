@@ -89,4 +89,28 @@ streamlit run app.py
   - `POST <PATHFINDER_BACKEND_URL>/api/research`
   - `POST <PATHFINDER_BACKEND_URL>/api/literature`
 - Once your Streamlit app is deployed, copy its URL (e.g. `https://your-app.streamlit.app`) and optionally set `ALLOWED_ORIGINS` on Render to that exact URL for tighter CORS security.
-- **Note on Literature Mode (`/api/literature`)**: Render does not run local Ollama. Literature mode will return a clear `503` message unless `OLLAMA_BASE_URL` is pointed at a hosted Ollama instance.
+- **Note on Literature Mode (`/api/literature`)**: Render and Vercel do not run local Ollama. Literature mode will return a clear `503` message unless `OLLAMA_BASE_URL` is pointed at a hosted Ollama instance (and `requirements-local.txt` is installed for Ollama/Chroma RAG).
+
+---
+
+## 6. Deploy on Vercel (Services Mode: Web UI + FastAPI Backend)
+
+This repository includes [vercel.json](vercel.json) (Vercel Services mode targeting `main:app`) and a lightweight web UI at [static/index.html](static/index.html) so Vercel serves both the **PathFinder 2.0** interface and FastAPI API from one service (`app`) without Streamlit WebSockets or oversized bundles:
+
+1. Push the updated repository to GitHub.
+2. In your Vercel project (**Settings → Environment Variables**), add:
+   - `GOOGLE_API_KEY` = your Gemini API key
+   - `TINYFISH_API_KEY` = your TinyFish API key
+   - `GOOGLE_MODEL` = `gemini-2.5-flash` *(optional)*
+   - `TINYFISH_API_URL` = `https://api.fetch.tinyfish.ai` *(optional)*
+3. Trigger a redeploy on Vercel (or push to `main`).
+4. Verify:
+   - Browser `https://<your-vercel-domain>/` loads the PathFinder 2.0 web UI.
+   - `https://<your-vercel-domain>/health` returns `{"status":"ok","service":"PATHFINDER API"}`.
+   - `https://<your-vercel-domain>/docs` shows the FastAPI Swagger UI.
+
+> **Vercel Serverless Notes**
+> - `requirements.txt` intentionally excludes heavy packages (`streamlit`, `chromadb`, `onnxruntime`, `langchain-community`, `langchain-ollama`) to stay well under Vercel's 500 MB Python bundle limit.
+> - Use `pip install -r requirements-local.txt` locally when running Streamlit (`app.py`) or Ollama/Chroma literature RAG mode.
+> - Vercel serverless request bodies are capped at **4.5 MB**; larger literature uploads require Render or local hosting.
+

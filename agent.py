@@ -13,18 +13,13 @@ from typing import Literal, Sequence, TypedDict
 
 import requests
 from dotenv import load_dotenv
-from langchain_chroma import Chroma
-from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_ollama import ChatOllama, OllamaEmbeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.graph import END, StateGraph
-from pptx import Presentation
 
 load_dotenv()
 
@@ -141,12 +136,25 @@ def load_documents(file_paths: Sequence[str]) -> list[Document]:
         if not path.is_file() or suffix not in ALLOWED_EXTENSIONS:
             continue
         if suffix == ".pdf":
-            documents.extend(PyPDFLoader(str(path)).load())
+            from pypdf import PdfReader
+
+            reader = PdfReader(str(path))
+            for page_number, page in enumerate(reader.pages, start=1):
+                text = (page.extract_text() or "").strip()
+                if text:
+                    documents.append(
+                        Document(
+                            page_content=text,
+                            metadata={"source": path.name, "page": page_number},
+                        )
+                    )
         elif suffix == ".txt":
             text = path.read_text(encoding="utf-8", errors="replace").strip()
             if text:
                 documents.append(Document(page_content=text, metadata={"source": path.name}))
         else:
+            from pptx import Presentation
+
             presentation = Presentation(str(path))
             for slide_number, slide in enumerate(presentation.slides, start=1):
                 parts = [shape.text.strip() for shape in slide.shapes
@@ -198,6 +206,16 @@ def process_documents_and_run_chain(
     ollama_model = os.getenv("OLLAMA_MODEL", "llama3.1")
     ollama_embed_model = os.getenv("OLLAMA_EMBEDDING_MODEL", "all-minilm")
     ollama_timeout = _get_ollama_timeout()
+    try:
+        from langchain_chroma import Chroma
+        from langchain_ollama import ChatOllama, OllamaEmbeddings
+        from langchain_text_splitters import RecursiveCharacterTextSplitter
+    except ImportError as exc:
+        raise OllamaConfigurationError(
+            "Optional Ollama/Chroma dependencies are not installed in this deployment. "
+            "Install requirements-local.txt to enable literature RAG mode."
+        ) from exc
+
     client_kwargs = {"timeout": ollama_timeout}
     llm = ChatOllama(
         model=ollama_model,

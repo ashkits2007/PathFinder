@@ -11,9 +11,10 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from agent import (
@@ -25,6 +26,7 @@ from agent import (
 )
 
 app = FastAPI(title="PATHFINDER API", version="2.1")
+INDEX_HTML_PATH = Path(__file__).resolve().parent / "static" / "index.html"
 
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
 _allowed_origins = [origin.strip().rstrip("/") for origin in _raw_origins.split(",") if origin.strip()] or ["*"]
@@ -55,8 +57,18 @@ class ResearchResponse(BaseModel):
 
 
 @app.get("/")
-async def root():
+async def root(request: Request):
+    accept = request.headers.get("accept", "").lower()
+    if "text/html" in accept and INDEX_HTML_PATH.is_file():
+        return FileResponse(INDEX_HTML_PATH, media_type="text/html")
     return {"status": "online", "message": "Pathfinder API is active"}
+
+
+@app.get("/ui", include_in_schema=False)
+async def web_ui():
+    if not INDEX_HTML_PATH.is_file():
+        raise HTTPException(status_code=404, detail="Web UI asset not found.")
+    return FileResponse(INDEX_HTML_PATH, media_type="text/html")
 
 
 @app.get("/health")
@@ -148,6 +160,8 @@ async def run_literature_agent(
             except OllamaConfigurationError as exc:
                 if not os.getenv("OLLAMA_BASE_URL", "").strip():
                     detail = "Literature analysis is unavailable because the cloud Ollama endpoint is not configured (set OLLAMA_BASE_URL)."
+                elif "not installed" in str(exc).lower():
+                    detail = "Literature analysis is unavailable in this serverless deployment because optional Ollama/Chroma packages are not installed. Use requirements-local.txt to enable it."
                 else:
                     detail = "Literature analysis is unavailable due to an invalid Ollama configuration. Check OLLAMA_BASE_URL and OLLAMA_TIMEOUT."
                 raise HTTPException(status_code=503, detail=detail) from exc
