@@ -21,7 +21,6 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
       </span>
       <span className="inline-flex items-baseline gap-1 font-semibold tracking-[-0.03em] text-white">
         <span className={compact ? "text-[1rem]" : "text-[1.12rem]"}>PathFinder</span>
-        <span className="font-mono text-[0.7rem] font-medium text-emerald-300/90">2.0</span>
       </span>
     </span>
   );

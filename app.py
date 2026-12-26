@@ -623,7 +623,7 @@ with st.sidebar:
                 🧭
             </div>
             <div>
-                <div style="font-weight:800; font-size:1.1rem; letter-spacing:-0.03em;">PATHFINDER <span style="color:{accent};">2.0</span></div>
+                <div style="font-weight:800; font-size:1.1rem; letter-spacing:-0.03em;">PathFinder</div>
                 <div style="font-size:0.75rem; color:{text_muted};">{t['tagline']}</div>
             </div>
         </div>
