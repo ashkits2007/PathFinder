@@ -330,7 +330,7 @@ export function WorkspacePage({ initialMode = "git", onGoHome }: WorkspacePagePr
   const buildReportMarkdown = (res: ResearchResult): string => {
     const domainLabel = res.domain === "software" ? t.software : t.theoretical;
     return [
-      "# PATHFINDER 2.0 — Research Synthesis Report",
+      "# PathFinder Research Synthesis Report",
       "",
       `- **Date:** ${res.created_at}`,
       `- **Query:** ${res.query}`,

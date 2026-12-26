@@ -91,7 +91,7 @@ const SHOWCASE_TABS = [
     label: "Multilingual Reports",
     icon: Globe2,
     headline: "Research once, synthesize and export in 7 languages.",
-    desc: "Switch response language dynamically across English, Mandarin Chinese, Japanese, Hindi, Spanish, French, and German—then copy or download complete Markdown reports.",
+    desc: "Switch response language dynamically across English, Mandarin Chinese, Japanese, Hindi, Spanish, French, and German, then copy or download complete Markdown reports.",
     bullets: [
       "Captures objective, domain classification, roadmap, and raw notes",
       "Local browser session history with Ctrl+K search overlay",
@@ -161,7 +161,7 @@ export function LandingPage({ onLaunch }: LandingPageProps) {
         </nav>
       </header>
 
-      {/* 1. CINEMATIC HERO — Sculptural Optical Glass + Flowing Silk Liquid */}
+      {/* 1. CINEMATIC HERO: Sculptural Optical Glass + Flowing Silk Liquid */}
       <section
         id="top"
         className="relative flex min-h-screen items-center overflow-hidden px-5 pb-20 pt-28 sm:px-8 lg:px-10"
@@ -186,7 +186,7 @@ export function LandingPage({ onLaunch }: LandingPageProps) {
           >
             <div className="mb-7 inline-flex items-center gap-2.5 text-[0.78rem] font-medium tracking-[0.04em] text-emerald-200/80">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              PathFinder 2.0 · Digital Research Observatory
+              PathFinder · Digital Research Observatory
             </div>
 
             <h1 className="text-[clamp(2.8rem,6.2vw,5.1rem)] font-bold leading-[1.01] tracking-[-0.044em] text-[#f4faf7]">
@@ -252,7 +252,7 @@ export function LandingPage({ onLaunch }: LandingPageProps) {
           <div className="space-y-8 lg:col-span-7 lg:pl-8">
             <p className="text-[1.02rem] leading-[1.78] text-[#9eb5ae]">
               Generic AI answers rarely reflect the realities of an existing codebase or the nuance
-              of primary literature. PathFinder routes each question explicitly—grounding software
+              of primary literature. PathFinder routes each question explicitly, grounding software
               requests in fetched repository context and keeping literature synthesis cleanly
               separated.
             </p>
@@ -543,7 +543,7 @@ export function LandingPage({ onLaunch }: LandingPageProps) {
       <footer className="relative z-10 border-t border-white/8 px-5 py-9 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-[0.8rem] text-[#789089] sm:flex-row">
           <BrandLogo compact />
-          <div>PathFinder 2.0 — Research to Implementation Engine</div>
+          <div>PathFinder | Research to Implementation Engine</div>
           <div className="flex items-center gap-6">
             <a href="/docs" className="transition hover:text-emerald-200">
               API Docs

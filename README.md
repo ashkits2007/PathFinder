@@ -21,7 +21,7 @@ PathFinder aims to bridge this gap by connecting research discovery with practic
 
 PathFinder uses a shared research and evidence-gathering foundation to support two distinct workflows.
 
-### 1. Software Track — Plan the Solution
+### 1. Software Track: Plan the Solution
 
 For software engineering problems, PathFinder aims to:
 
@@ -34,7 +34,7 @@ For software engineering problems, PathFinder aims to:
 
 **Output:** A codebase-specific technical roadmap with recommendations, relevant files or components, potential risks, and suggested tests.
 
-### 2. Literature Track — Produce the Research
+### 2. Literature Track: Produce the Research
 
 For literature-based questions, PathFinder aims to:
 
@@ -128,7 +128,7 @@ PathFinder aims to make research more actionable by connecting what can be disco
 
 Rather than treating research as the final destination, PathFinder uses it as the foundation for a practical next step.
 
-**PathFinder — Investigate the evidence. Find the path forward.**
+**PathFinder. Investigate the evidence. Find the path forward.**
 
 ---
 

@@ -66,7 +66,7 @@ streamlit run app.py
    - `TINYFISH_API_KEY` = your TinyFish API key
    - `ALLOWED_ORIGINS` = `*` (you can tighten this to your Streamlit Cloud URL after deploying the frontend)
 6. Click **Create Web Service** and wait for the deploy to finish.
-7. Verify it is live by visiting `https://<your-render-service>.onrender.com/health` — you should see `{"status":"ok","service":"PATHFINDER API"}`.
+7. Verify it is live by visiting `https://<your-render-service>.onrender.com/health`. You should see `{"status":"ok","service":"PATHFINDER API"}`.
 
 ---
 
@@ -95,7 +95,7 @@ streamlit run app.py
 
 ## 6. Deploy on Vercel (Services Mode: Web UI + FastAPI Backend)
 
-This repository includes [vercel.json](vercel.json) (Vercel Services mode targeting `main:app`) and a lightweight web UI at [static/index.html](static/index.html) so Vercel serves both the **PathFinder 2.0** interface and FastAPI API from one service (`app`) without Streamlit WebSockets or oversized bundles:
+This repository includes [vercel.json](vercel.json) (Vercel Services mode targeting `main:app`) and a lightweight web UI at [static/index.html](static/index.html) so Vercel serves both the **PathFinder** interface and FastAPI API from one service (`app`) without Streamlit WebSockets or oversized bundles:
 
 1. Push the updated repository to GitHub.
 2. In your Vercel project (**Settings → Environment Variables**), add:
@@ -105,7 +105,7 @@ This repository includes [vercel.json](vercel.json) (Vercel Services mode target
    - `TINYFISH_API_URL` = `https://api.fetch.tinyfish.ai` *(optional)*
 3. Trigger a redeploy on Vercel (or push to `main`).
 4. Verify:
-   - Browser `https://<your-vercel-domain>/` loads the PathFinder 2.0 web UI.
+   - Browser `https://<your-vercel-domain>/` loads the PathFinder web UI.
    - `https://<your-vercel-domain>/health` returns `{"status":"ok","service":"PATHFINDER API"}`.
    - `https://<your-vercel-domain>/docs` shows the FastAPI Swagger UI.
 

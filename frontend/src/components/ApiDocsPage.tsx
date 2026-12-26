@@ -281,7 +281,7 @@ export function ApiDocsPage() {
 
         <main className="min-w-0">
           <motion.section id="overview" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="scroll-mt-28">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/[0.14] bg-emerald-300/[0.045] px-3 py-1.5 font-mono text-[0.65rem] tracking-[0.11em] text-emerald-100/85"><Sparkles className="h-3 w-3" /> PATHFINDER 2.0 · FASTAPI</div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/[0.14] bg-emerald-300/[0.045] px-3 py-1.5 font-mono text-[0.65rem] tracking-[0.11em] text-emerald-100/85"><Sparkles className="h-3 w-3" /> PATHFINDER · FASTAPI</div>
             <h1 className="max-w-3xl text-[clamp(2rem,5vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.045em] text-[#f0f7f3]">API documentation<span className="text-emerald-300">.</span></h1>
             <p className="mt-4 max-w-2xl text-[0.91rem] leading-[1.8] text-[#94aaa2]">A clear reference for the PathFinder service: research requests, document synthesis, and lightweight service checks. Contracts below reflect the FastAPI routes currently implemented.</p>
             <div className="mt-7 grid gap-3 sm:grid-cols-3">

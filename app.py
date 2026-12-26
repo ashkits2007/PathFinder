@@ -351,7 +351,7 @@ SUGGESTED_PROMPTS = [
 # Page Configuration & State
 # ---------------------------------------------------------
 st.set_page_config(
-    page_title="PATHFINDER 2.0 | AI Research to Implementation",
+    page_title="PathFinder | AI Research to Implementation",
     page_icon="🧭",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -678,7 +678,7 @@ with st.sidebar:
         st.caption(f"**Research API:** `{API_URL}`")
         st.caption(f"**Literature API:** `{LIT_API_URL}`")
 
-    st.caption("PATHFINDER 2.0 • Autonomous Research-to-Code Framework")
+    st.caption("PathFinder • Autonomous Research-to-Code Framework")
 
 # ---------------------------------------------------------
 # Hero Banner
@@ -891,7 +891,7 @@ if res:
         st.markdown("---")
         # Export Actions
         export_md = (
-            f"# PATHFINDER 2.0 — Research Synthesis Report\n\n"
+            f"# PathFinder Research Synthesis Report\n\n"
             f"- **Date:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
             f"- **Query:** {res.get('query', '')}\n"
             f"- **Target Domain:** {domain_label}\n"
