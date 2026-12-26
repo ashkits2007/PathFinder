@@ -26,3 +26,11 @@ chroma_db/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Frontend (Vite / Node)
+node_modules/
+frontend/dist/
+
+
+# TypeScript build cache
+*.tsbuildinfo
